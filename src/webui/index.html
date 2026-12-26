@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CloudBot 控制台</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#f5f6fa;--panel:#fff;--line:#e7e9f0;--line-2:#f0f2f7;
+  --text:#0f172a;--muted:#667085;--dim:#98a2b3;
+  --accent:#3355ff;--accent-2:#6b7cff;--accent-soft:#eef1ff;
+  --ok:#12b76a;--ok-soft:#e7f8ef;--warn:#f79009;--warn-soft:#fff6e5;
+  --danger:#f04438;--danger-soft:#feeceb;
+  --r:14px;--shadow:0 1px 2px rgba(16,24,40,.04),0 12px 28px -18px rgba(16,24,40,.25);
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#d3d8e3;border-radius:9px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------------- 登录 ---------------- */
+.login-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(1000px 500px at 15% 0%,#dfe6ff 0%,transparent 55%),radial-gradient(900px 500px at 95% 100%,#d9f5ff 0%,transparent 50%),#f7f8fc}
+.login-card{width:100%;max-width:396px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 30px;box-shadow:0 24px 60px -30px rgba(16,24,40,.35)}
+.brand-mark{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,#3355ff,#7b8cff 60%,#22c8d8);box-shadow:0 8px 18px -8px rgba(51,85,255,.8)}
+.login-card h1{font-size:20px;margin:18px 0 6px;letter-spacing:-.2px}
+.login-card p.sub{margin:0 0 22px;color:var(--muted);font-size:13px}
+.field{margin-bottom:14px}
+.field.bool{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:2px 0 4px}
+.field.bool .bool-text{flex:1;min-width:0}
+.field label{display:block;font-size:12.5px;font-weight:600;color:#344054;margin-bottom:6px}
+.input,select.input,textarea.input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none;transition:.15s;font-size:13.5px}
+.input:focus{border-color:var(--accent-2);box-shadow:0 0 0 3px rgba(51,85,255,.12)}
+textarea.input{resize:vertical;min-height:74px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:600;font-size:13px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#d3d8e6;background:#fbfcff}
+.btn:active{transform:translateY(.5px)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 8px 16px -10px rgba(51,85,255,.9)}
+.btn-primary:hover{background:#2545e6;border-color:#2545e6}
+.btn-danger{color:var(--danger);border-color:#f7d2cf;background:#fff}
+.btn-danger:hover{background:var(--danger-soft)}
+.btn-block{width:100%}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.err{color:var(--danger);font-size:12.5px;min-height:18px;margin-top:8px}
+.hint{font-size:12px;color:var(--dim);line-height:1.6}
+
+/* ---------------- 布局 ---------------- */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:238px;flex:0 0 238px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.side-head{display:flex;align-items:center;gap:10px;padding:18px 18px 14px}
+.side-head .brand-mark{width:34px;height:34px;border-radius:10px}
+.side-head .t{font-weight:700;letter-spacing:-.2px}
+.side-head .s{font-size:11px;color:var(--dim);margin-top:-2px}
+.nav{padding:6px 10px;display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;color:#475467;font-weight:500;font-size:13.5px;transition:.13s}
+.nav a:hover{background:#f6f7fb;color:var(--text)}
+.nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav svg{width:17px;height:17px;flex:0 0 17px;opacity:.9}
+.side-foot{margin-top:auto;padding:12px;border-top:1px solid var(--line-2)}
+.side-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:8px 6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(18,183,106,.15)}
+.dot.off{background:var(--dim);box-shadow:0 0 0 3px rgba(152,162,179,.15)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(245,246,250,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.1px}
+.topbar .crumb{font-size:12px;color:var(--dim);margin-top:1px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.view{padding:24px 28px 56px;max-width:1180px;width:100%}
+
+/* ---------------- 通用组件 ---------------- */
+.page-head{margin-bottom:18px}
+.page-head h1{font-size:22px;margin:0 0 4px;letter-spacing:-.4px}
+.page-head p{margin:0;color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card.pad{padding:18px}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--line-2)}
+.card-head h3{margin:0;font-size:13.5px;font-weight:650}
+.card-body{padding:16px 18px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;box-shadow:var(--shadow)}
+.stat .k{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.stat .v{font-size:26px;font-weight:700;letter-spacing:-.8px;margin-top:6px;font-variant-numeric:tabular-nums}
+.stat .f{font-size:11.5px;color:var(--dim);margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:#067647}
+.badge.warn{background:var(--warn-soft);color:#b54708}
+.badge.err{background:var(--danger-soft);color:#b42318}
+.badge.mute{background:#f2f4f7;color:#475467}
+.badge.info{background:var(--accent-soft);color:#2b45c9}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+.row:last-child{border-bottom:0}
+.row .label{color:var(--muted)}
+.row .value{font-weight:550;display:flex;align-items:center;gap:8px;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.copy{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:11.5px;color:var(--muted)}
+.copy:hover{color:var(--accent);border-color:#cdd6ff;background:var(--accent-soft)}
+.check{display:flex;align-items:flex-start;gap:10px;padding:9px 0}
+.check .box{width:19px;height:19px;border-radius:6px;border:1.5px solid #d5dae5;flex:0 0 19px;display:grid;place-items:center;margin-top:1px;background:#fff;color:#fff}
+.check.done .box{background:var(--ok);border-color:var(--ok)}
+.check .box svg{width:12px;height:12px}
+.check .txt{font-size:13px;color:#344054}
+.check.done .txt{color:var(--muted);text-decoration:line-through}
+.empty{padding:38px 16px;text-align:center;color:var(--dim);font-size:13px}
+.table{width:100%;border-collapse:collapse;font-size:12.5px}
+.table th{text-align:left;font-weight:600;color:var(--muted);padding:9px 12px;border-bottom:1px solid var(--line);background:#fbfcfe;position:sticky;top:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px}
+.table td{padding:9px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+.table tr:last-child td{border-bottom:0}
+.table td.msg{color:#344054;word-break:break-word}
+.table-scroll{max-height:540px;overflow:auto;border-radius:0 0 var(--r) var(--r)}
+
+/* ---------------- 插件 ---------------- */
+.plugin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.plugin{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);display:flex;flex-direction:column;transition:.16s}
+.plugin:hover{border-color:#d8ddf0;box-shadow:0 2px 6px rgba(16,24,40,.05),0 18px 36px -26px rgba(16,24,40,.4)}
+.plugin.off{background:#fcfcfe}
+.plugin .ph{display:flex;align-items:flex-start;gap:10px;padding:15px 16px 0}
+.plugin .pname{font-weight:650;font-size:14px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--text)}
+.plugin .pdesc{color:var(--muted);font-size:12.5px;margin:7px 0 0;line-height:1.6;min-height:38px}
+.plugin .pcmd{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 0}
+.cmd-chip{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;background:#f5f7fc;border:1px solid var(--line-2);color:#475467;padding:2px 7px;border-radius:6px}
+.plugin .pf{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;margin-top:auto;border-top:1px solid var(--line-2);gap:8px}
+.plugin .pmeta{font-size:11.5px;color:var(--dim)}
+.switch{position:relative;width:38px;height:22px;border-radius:999px;background:#dfe3ec;border:0;transition:.18s;flex:0 0 38px}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.18s}
+.switch.on{background:var(--accent)}
+.switch.on::after{left:18px}
+
+/* ---------------- 调试台 ---------------- */
+.chat-wrap{display:flex;flex-direction:column;height:min(66vh,560px);background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.chat-body{flex:1;overflow:auto;padding:18px;background:linear-gradient(#fcfdff,#f8faff)}
+.bubble-row{display:flex;margin-bottom:12px;gap:8px}
+.bubble-row.me{justify-content:flex-end}
+.avatar{width:30px;height:30px;border-radius:9px;flex:0 0 30px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#475467;background:#e9edf6}
+.avatar.bot{background:linear-gradient(135deg,#3355ff,#22c8d8);color:#fff}
+.bubble{max-width:74%;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.bubble.bot{background:#fff;border:1px solid var(--line);border-top-left-radius:4px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.bubble.me{background:var(--accent);color:#fff;border-top-right-radius:4px}
+.bmeta{font-size:11px;color:var(--dim);margin:4px 0 0 38px;display:flex;gap:10px;flex-wrap:wrap}
+.chat-input{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line);background:#fff}
+.chat-input input{flex:1;padding:10px 13px;border:1px solid var(--line);border-radius:10px;outline:none;font-size:13.5px}
+.chat-input input:focus{border-color:var(--accent-2);box-shadow:0 0 0 3px rgba(51,85,255,.1)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;color:#475467;font-family:ui-monospace,Menlo,monospace}
+.chip:hover{border-color:#cdd6ff;color:var(--accent);background:var(--accent-soft)}
+.seg{display:inline-flex;background:#f1f3f9;border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:8px;font-size:12.5px;color:var(--muted);font-weight:600}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+
+/* ---------------- 指南 ---------------- */
+.step{display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--line-2)}
+.step:last-child{border-bottom:0}
+.step .num{width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:12.5px;display:grid;place-items:center}
+.step h4{margin:2px 0 6px;font-size:13.5px}
+.step p{margin:0 0 9px;color:var(--muted);font-size:12.5px;line-height:1.7}
+pre{position:relative;background:#0f172a;color:#e2e8f0;padding:13px 62px 13px 14px;border-radius:11px;overflow:auto;font-size:12px;line-height:1.7;margin:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre .cp{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.1);color:#cbd5e1;border:0;border-radius:6px;padding:3px 8px;font-size:11px}
+pre .cp:hover{background:rgba(255,255,255,.2)}
+code.inline{background:#f2f4f8;border:1px solid var(--line-2);border-radius:5px;padding:1px 5px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+details{border:1px solid var(--line);border-radius:11px;padding:0;margin-bottom:8px;background:#fff}
+details summary{padding:11px 14px;cursor:pointer;font-weight:600;font-size:13px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details[open] summary{border-bottom:1px solid var(--line-2)}
+details .dbody{padding:10px 14px;color:var(--muted);font-size:12.5px;line-height:1.7}
+
+/* ---------------- 热加载 ---------------- */
+.tab-bar{display:inline-flex;background:#f1f3f9;border-radius:9px;padding:3px;gap:2px;margin-bottom:14px}
+.tab-bar button{border:0;background:transparent;padding:5px 13px;border-radius:7px;font-size:12.5px;color:var(--muted);font-weight:600}
+.tab-bar button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.preview{background:#f8faff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin-top:10px;color:#344054}
+.preview .k{color:var(--dim)}
+.dyn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dyn-empty{padding:44px 20px;text-align:center;background:#fff;border:1px dashed #d7dcea;border-radius:var(--r)}
+.dyn-empty h3{margin:0 0 6px;font-size:15px}
+.dyn-empty p{margin:0 0 16px;color:var(--muted);font-size:13px}
+.dyn-empty .btn{margin:0 4px}
+.kbd{display:inline-block;padding:1px 6px;border-radius:5px;background:#f2f4f8;border:1px solid var(--line-2);font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:#475467}
+
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.42);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;backdrop-filter:blur(2px)}
+.modal-box{background:#fff;border-radius:16px;width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 30px 80px -30px rgba(15,23,42,.5);animation:pop .16s ease-out}
+@keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:scale(1);opacity:1}}
+.modal-box header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line-2)}
+.modal-box header h3{margin:0;font-size:14.5px}
+.modal-box .mbody{padding:16px 18px;overflow:auto}
+.modal-box .mfoot{padding:13px 18px;border-top:1px solid var(--line-2);display:flex;justify-content:flex-end;gap:8px}
+.xbtn{border:0;background:transparent;font-size:20px;line-height:1;color:var(--dim);padding:2px 6px;border-radius:6px}
+.xbtn:hover{background:#f2f4f8;color:var(--text)}
+#toast{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.toast{background:#101828;color:#fff;padding:9px 14px;border-radius:10px;font-size:12.5px;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);animation:in .18s ease-out;max-width:320px}
+.toast.ok{background:#067647}.toast.err{background:#b42318}
+@keyframes in{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border:1px solid #fde3b0;color:#93370d;padding:11px 13px;border-radius:11px;font-size:12.5px;margin-bottom:16px;line-height:1.6}
+.section-title{font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.6px;text-transform:uppercase;margin:26px 0 10px}
+@media(max-width:940px){
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  .plugin-grid{grid-template-columns:1fr}
+  .sidebar{width:64px;flex:0 0 64px}
+  .side-head .t,.side-head .s,.nav a span,.side-status span{display:none}
+  .nav a{justify-content:center}
+  .side-foot .btn span{display:none}
+  .side-foot .btn{padding:9px 0}
+  .view{padding:18px 16px 48px}
+  .topbar{padding:10px 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 ============ -->
+<div id="login" class="login-wrap hidden">
+  <div class="login-card">
+    <div class="brand-mark">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+    </div>
+    <h1>CloudBot 控制台</h1>
+    <p class="sub">插件化 QQ 机器人 · Cloudflare Workers</p>
+    <form id="login-form">
+      <div class="field">
+        <label for="pwd">管理密码</label>
+        <input id="pwd" class="input" type="password" placeholder="请输入 ADMIN_PASSWORD" autocomplete="current-password" />
+      </div>
+      <div id="login-err" class="err"></div>
+      <button class="btn btn-primary btn-block" type="submit" id="login-btn">登 录</button>
+    </form>
+    <p class="hint" style="margin-top:16px">默认密码为 <code class="inline">cloudbot</code>。部署后请通过 <code class="inline">wrangler secret put ADMIN_PASSWORD</code> 修改。</p>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div id="shell" class="shell hidden">
+  <aside class="sidebar">
+    <div class="side-head">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="3"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <div>
+        <div class="t">CloudBot</div>
+        <div class="s">Workers · QQ Bot</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div class="side-status"><span class="dot" id="side-dot"></span><span id="side-status-text">加载中…</span></div>
+      <button class="btn btn-block" data-action="logout" style="margin-top:6px" title="退出登录">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        <span>退出登录</span>
+      </button>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="page-title">概览</h2>
+        <div class="crumb" id="page-sub"></div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" data-action="refresh">刷新</button>
+      </div>
+    </div>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<div id="toast"></div>
+<div id="modal" class="modal-mask hidden">
+  <div class="modal-box">
+    <header><h3 id="modal-title"></h3><button class="xbtn" data-action="modal-close">&times;</button></header>
+    <div class="mbody" id="modal-body"></div>
+    <div class="mfoot" id="modal-foot"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------- 基础 */
+  const state = { me: null, overview: null, plugins: null, settings: null, tab: 'group', chat: [], modalCtx: null };
+
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const ICONS = {
+    overview: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+    plugins: '<path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
+    hotload: '<path d="M13 2 4.5 13H11l-1 9 8.5-11H12l1-9Z"/>',
+    playground: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/>',
+    logs: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    guide: '<path d="M4 5a2 2 0 0 1 2-2h12a1 1 0 0 1 1 1v14a1 1 0 0 0-1 1H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>'
+  };
+  const icon = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || '') + '</svg>';
+
+  const NAV = [
+    { id: 'overview', label: '概览', icon: 'overview' },
+    { id: 'plugins', label: '插件', icon: 'plugins' },
+    { id: 'playground', label: '调试台', icon: 'playground' },
+    { id: 'logs', label: '日志', icon: 'logs' },
+    { id: 'settings', label: '设置', icon: 'settings' },
+    { id: 'help', label: '帮助', icon: 'guide' }
+  ];
+
+  const PAGE = {
+    overview: ['概览', '机器人运行状态与接入进度'],
+    plugins: ['插件', '启用/禁用插件，修改插件配置'],
+    playground: ['调试台', '在浏览器里模拟消息，不发真实 QQ 消息'],
+    logs: ['日志', '最近的命令调用与错误记录'],
+    settings: ['设置', '全局行为、管理员与限流'],
+    help: ['帮助', '部署步骤、插件开发、自定义插件语法与常见问题']
+  };
+
+  function toast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = msg;
+    $('#toast').appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; }, 2600);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  async function api(path, opts) {
+    const options = Object.assign({ credentials: 'same-origin', headers: {} }, opts || {});
+    if (options.body && typeof options.body !== 'string') {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(options.body);
+    }
+    let res;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    options.signal = controller.signal;
+    try {
+      res = await fetch(path, options);
+    } catch (e) {
+      throw new Error(e.name === 'AbortError' ? '请求超时（15 秒），检查网络或 Worker 日志' : '网络错误：' + e.message);
+    } finally {
+      clearTimeout(timer);
+    }
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* ignore */ }
+    if (res.status === 401) { showLogin(); throw new Error(data.error || '请先登录'); }
+    if (!res.ok || data.ok === false) throw new Error(data.error || ('请求失败 ' + res.status));
+    return data;
+  }
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    const p = (n) => String(n).padStart(2, '0');
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function copyText(text) {
+    const done = () => toast('已复制', 'ok');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+    } else fallback();
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败', 'err'); }
+      ta.remove();
+    }
+  }
+
+  /* ---------------------------------------------------------------- 登录 */
+  function showLogin() {
+    state.me = null;
+    $('#shell').classList.add('hidden');
+    $('#login').classList.remove('hidden');
+  }
+
+  async function boot() {
+    try {
+      const me = await api('/api/auth/me');
+      state.me = me;
+      enter();
+    } catch (e) {
+      showLogin();
+    }
+  }
+
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#login-btn');
+    const err = $('#login-err');
+    err.textContent = '';
+    btn.disabled = true;
+    try {
+      await api('/api/auth/login', { method: 'POST', body: { password: $('#pwd').value } });
+      const me = await api('/api/auth/me');
+      state.me = me;
+      enter();
+    } catch (ex) {
+      err.textContent = ex.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function enter() {
+    $('#login').classList.add('hidden');
+    $('#shell').classList.remove('hidden');
+    renderNav();
+    if (!location.hash) location.hash = '#/overview';
+    else route();
+    refreshSideStatus();
+    if (state.me && state.me.defaultPassword) {
+      setTimeout(() => toast('当前使用默认管理密码，建议尽快修改 ADMIN_PASSWORD', 'err'), 600);
+    }
+  }
+
+  /** 侧边栏底部的连接状态（直接打开子页面时也要正确） */
+  async function refreshSideStatus() {
+    try {
+      const data = state.overview || (await api('/api/overview'));
+      $('#side-dot').className = 'dot' + (data.bot.configured ? '' : ' off');
+      $('#side-status-text').textContent = data.bot.configured ? '已连接 QQ' : '未配置密钥';
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------------------------------------------------------- 路由 */
+  function renderNav() {
+    const cur = (location.hash.replace('#/', '') || 'overview').split('?')[0];
+    $('#nav').innerHTML = NAV.map((n) =>
+      '<a href="#/' + n.id + '" class="' + (cur === n.id ? 'active' : '') + '">' + icon(n.icon) + '<span>' + n.label + '</span></a>'
+    ).join('');
+  }
+
+  function route() {
+    let id = (location.hash.replace('#/', '') || 'overview').split('?')[0];
+    if (id === 'hotload' || id === 'guide') id = id === 'hotload' ? 'plugins' : 'help';
+    const page = PAGE[id] ? id : 'overview';
+    $('#page-title').textContent = PAGE[page][0];
+    $('#page-sub').textContent = PAGE[page][1];
+    document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#/' + page));
+    const view = $('#view');
+    view.innerHTML = '<div class="empty">加载中…</div>';
+    const render = { overview: renderOverview, plugins: renderPlugins, playground: renderPlayground, logs: renderLogs, settings: renderSettings, help: renderHelp }[page];
+    Promise.resolve(render(view)).catch((e) => {
+      view.innerHTML = '<div class="card pad"><div class="err">加载失败：' + esc(e.message) + '</div>' +
+        '<button class="btn" data-action="refresh" style="margin-top:12px">重试</button></div>';
+    });
+  }
+
+  window.addEventListener('hashchange', route);
+
+  /* ---------------------------------------------------------------- 概览 */
+  async function renderOverview(view) {
+    const data = await api('/api/overview');
+    state.overview = data;
+    $('#side-dot').className = 'dot' + (data.bot.configured ? '' : ' off');
+    $('#side-status-text').textContent = data.bot.configured ? '已连接 QQ' : '未配置密钥';
+
+    const s = data.stats;
+    const hasDefaultPwd = data.bot.defaultPassword;
+    const pending = data.checklist.filter((c) => !c.done);
+
+    view.innerHTML =
+      (hasDefaultPwd ? '<div class="banner"><strong>安全提示</strong><span>控制台正在使用默认密码 cloudbot。请执行 <code class="inline">npx wrangler secret put ADMIN_PASSWORD</code> 设置新密码。</span></div>' : '') +
+      '<div class="grid-4">' +
+        statCard('累计消息', s.messages, '来自 QQ 的真实消息') +
+        statCard('命令调用', s.commands, '被插件成功处理') +
+        statCard('启用插件', data.plugins.enabled + ' / ' + data.plugins.total, '可在「插件」页管理') +
+        statCard('错误次数', s.errors, s.errors > 0 ? '查看日志排查' : '运行正常') +
+      '</div>' +
+      '<div class="grid-2" style="margin-top:14px">' +
+        '<div class="card">' +
+          '<div class="card-head"><h3>接入状态</h3>' + (data.bot.configured ? '<span class="badge ok">已配置</span>' : '<span class="badge warn">待配置</span>') + '</div>' +
+          '<div class="card-body" style="padding-top:6px">' +
+            row('机器人名称', esc(data.bot.name)) +
+            row('AppID', data.bot.appId ? '<span class="mono">' + esc(data.bot.appId) + '</span>' : '<span class="badge warn">未配置</span>') +
+            row('凭证来源', data.bot.configured
+              ? '<span class="badge ' + (data.bot.credentialSource === 'env' ? 'ok' : 'info') + '">' + (data.bot.credentialSource === 'env' ? 'Worker secret' : '网页配置（数据库）') + '</span>'
+              : '<span class="badge warn">未配置</span>') +
+            row('Webhook 地址', '<span class="mono" style="max-width:190px;overflow:hidden;text-overflow:ellipsis">' + esc('https://' + data.bot.host + data.bot.webhookPath) + '</span><button class="copy" data-action="copy" data-text="' + esc('https://' + data.bot.host + data.bot.webhookPath) + '">复制</button>') +
+            row('数据存储', data.bot.store === 'd1' ? '<span class="badge ok">D1 数据库</span>' : '<span class="badge warn">内存（重启丢失）</span>') +
+            row('Workers AI', data.bot.hasAI ? '<span class="badge ok">已绑定</span>' : '<span class="badge mute">未绑定</span>') +
+            '<div style="margin-top:14px;display:flex;gap:8px"><button class="btn" data-action="test-qq">测试 QQ 凭证</button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-head"><h3>待完成</h3>' +
+            (pending.length ? '<span class="badge warn">' + pending.length + ' 项</span>' : '<span class="badge ok">已就绪</span>') +
+          '</div>' +
+          '<div class="card-body" style="padding-top:8px">' +
+            (pending.length
+              ? pending.slice(0, 3).map((c) => '<div class="check"><span class="box"></span><span class="txt">' + esc(c.label) + '</span></div>').join('')
+              : '<div class="check done"><span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span><span class="txt">配置齐全，去群里 @机器人 试试</span></div>') +
+            '<div style="margin-top:10px"><button class="btn" data-action="goto-help">查看帮助</button></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="section-title">最近事件</div>' +
+      '<div class="card">' +
+        '<div class="table-scroll">' + logTable(data.recent) + '</div>' +
+      '</div>';
+  }
+
+  function statCard(k, v, f) {
+    return '<div class="stat"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div><div class="f">' + esc(f) + '</div></div>';
+  }
+
+  function row(label, valueHtml) {
+    return '<div class="row"><span class="label">' + esc(label) + '</span><span class="value">' + valueHtml + '</span></div>';
+  }
+
+  function logTable(logs) {
+    if (!logs || !logs.length) return '<div class="empty">暂无记录。去「调试台」发一条消息试试。</div>';
+    return '<table class="table"><thead><tr><th style="width:118px">时间</th><th style="width:70px">级别</th><th style="width:110px">来源</th><th>内容</th></tr></thead><tbody>' +
+      logs.map((l) =>
+        '<tr><td class="mono" style="color:#98a2b3">' + fmtTime(l.ts) + '</td><td>' + levelBadge(l.level) + '</td><td class="mono" style="color:#667085">' + esc(l.source) + '</td><td class="msg">' + esc(l.message) + '</td></tr>'
+      ).join('') + '</tbody></table>';
+  }
+
+  function levelBadge(level) {
+    const map = { error: ['err', '错误'], warn: ['warn', '警告'], info: ['info', '信息'] };
+    const [cls, text] = map[level] || ['mute', level || '信息'];
+    return '<span class="badge ' + cls + '">' + text + '</span>';
+  }
+
+  /* ---------------------------------------------------------------- 插件 */
+  async function renderPlugins(view) {
+    const [data, dynData] = await Promise.all([
+      api('/api/plugins'),
+      api('/api/dynamic').catch(() => ({ plugins: [] })),
+    ]);
+    state.plugins = data.plugins;
+    state.dynamic = dynData.plugins || [];
+    const mine = state.dynamic;
+    const optional = data.optional || [];
+
+    view.innerHTML =
+      '<div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">' +
+        '<p style="margin:0">' + data.plugins.length + ' 个已安装 · ' + (data.store === 'd1' ? 'D1 数据库' : '内存（重启丢失）') + ' · 改完下一条消息生效</p>' +
+        '<div style="display:flex;gap:8px;flex-shrink:0">' +
+          '<button class="btn" data-action="dyn-tpls">模板</button>' +
+          '<button class="btn" data-action="dyn-upload">上传 JSON</button>' +
+          '<button class="btn btn-primary" data-action="dyn-new">+ 新建插件</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="section-title" style="margin-top:0">我的插件<span class="pmeta" style="margin-left:8px;font-weight:400">网页上添加，保存即生效，不用重新部署</span></div>' +
+      (mine.length
+        ? '<div class="dyn-grid">' + mine.map(dynCard).join('') + '</div>'
+        : '<div class="dyn-empty"><h3>还没有自己的插件</h3><p>写 JS 或填规则都行 —— 选个模板 30 秒上手。</p>' +
+          '<button class="btn btn-primary" data-action="dyn-tpls">从模板开始</button>' +
+          '<button class="btn" data-action="dyn-upload">上传 JSON</button></div>') +
+
+      '<div class="section-title">内置插件<span class="pmeta" style="margin-left:8px;font-weight:400">随程序提供，逻辑需改代码 + 重新部署</span></div>' +
+      '<div class="plugin-grid">' + data.plugins.map(pluginCard).join('') + '</div>' +
+
+      (optional.length
+        ? '<div class="section-title">可安装<span class="pmeta" style="margin-left:8px;font-weight:400">按需添加，点「安装」后即可用</span></div>' +
+          '<div class="plugin-grid">' + optional.map(optionalCard).join('') + '</div>'
+        : '') +
+      '<input type="file" id="dyn-file" accept=".json,application/json" class="hidden" />';
+  }
+
+  function pluginCard(p) {
+    return '<div class="plugin ' + (p.enabled ? '' : 'off') + '">' +
+      '<div class="ph">' +
+        '<div style="flex:1">' +
+          '<div class="pname">' + esc(p.displayName) + '<span class="badge mute">v' + esc(p.version) + '</span>' +
+            (p.enabled ? '<span class="badge ok">已启用</span>' : '<span class="badge mute">已禁用</span>') + '</div>' +
+          '<p class="pdesc">' + esc(p.description) + '</p>' +
+        '</div>' +
+        '<button class="switch ' + (p.enabled ? 'on' : '') + '" data-action="toggle-plugin" data-name="' + esc(p.name) + '" data-enabled="' + (p.enabled ? '1' : '0') + '" title="启用/禁用"></button>' +
+      '</div>' +
+      '<div class="pcmd">' + (p.commands.length ? p.commands.map((c) => '<span class="cmd-chip">/' + esc(c.name) + '</span>').join('') : '<span class="pmeta">无命令 · 由 onMessage / onEvent 驱动</span>') + '</div>' +
+      '<div class="pf">' +
+        '<span class="pmeta">' + esc(p.author) + ' · ' + (p.hasOnMessage ? '含关键词处理' : '仅命令') + '</span>' +
+        '<span style="display:flex;gap:7px">' +
+          '<button class="btn" data-action="plugin-config" data-name="' + esc(p.name) + '">配置</button>' +
+          (p.optional ? '<button class="btn btn-danger" data-action="uninstall-plugin" data-name="' + esc(p.name) + '">卸载</button>' : '') +
+        '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function optionalCard(p) {
+    return '<div class="plugin off">' +
+      '<div class="ph">' +
+        '<div style="flex:1">' +
+          '<div class="pname">' + esc(p.displayName) + '<span class="badge mute">v' + esc(p.version) + '</span><span class="badge info">未安装</span></div>' +
+          '<p class="pdesc">' + esc(p.description) + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="pcmd">' + (p.commands.length ? p.commands.map((c) => '<span class="cmd-chip">/' + esc(c.name) + '</span>').join('') : '<span class="pmeta">无命令</span>') + '</div>' +
+      '<div class="pf">' +
+        '<span class="pmeta">' + esc(p.author) + ' · 可选插件</span>' +
+        '<button class="btn btn-primary" data-action="install-plugin" data-name="' + esc(p.name) + '">安装</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openModal(title, bodyHtml, footHtml) {
+    $('#modal-title').textContent = title;
+    $('#modal-body').innerHTML = bodyHtml;
+    $('#modal-foot').innerHTML = footHtml || '<button class="btn" data-action="modal-close">关闭</button>';
+    $('#modal').classList.remove('hidden');
+  }
+
+  function closeModal() { $('#modal').classList.add('hidden'); state.modalCtx = null; }
+
+  function fieldHtml(key, field, value) {
+    const id = 'cfg_' + key;
+    const label = '<label for="' + id + '">' + esc(field.label || key) + (field.required ? ' <span style="color:#f04438">*</span>' : '') + '</label>';
+    const help = field.help ? '<div class="hint" style="margin-top:4px">' + esc(field.help) + '</div>' : '';
+    let control = '';
+    if (field.type === 'boolean') {
+      return '<div class="field bool">' +
+        '<div class="bool-text"><label style="margin:0">' + esc(field.label || key) + '</label>' + help + '</div>' +
+        '<button type="button" class="switch ' + (value ? 'on' : '') + '" data-action="toggle-field" data-field="' + esc(key) + '"></button>' +
+        '<input type="hidden" name="' + esc(key) + '" value="' + (value ? 'true' : 'false') + '" />' +
+        '</div>';
+    }
+    if (field.type === 'select') {
+      control = '<select class="input" id="' + id + '" name="' + esc(key) + '">' +
+        (field.options || []).map((o) => {
+          const ov = typeof o === 'object' ? o.value : o;
+          const ol = typeof o === 'object' ? o.label : o;
+          return '<option value="' + esc(ov) + '"' + (String(value) === String(ov) ? ' selected' : '') + '>' + esc(ol) + '</option>';
+        }).join('') + '</select>';
+    } else if (field.type === 'number' || field.type === 'range') {
+      control = '<input class="input" id="' + id + '" name="' + esc(key) + '" type="number" value="' + esc(value) + '" />';
+    } else if ((field.maxLength || 0) > 120) {
+      control = '<textarea class="input" id="' + id + '" name="' + esc(key) + '">' + esc(value) + '</textarea>';
+    } else {
+      control = '<input class="input" id="' + id + '" name="' + esc(key) + '" type="text" value="' + esc(value) + '" placeholder="' + esc(field.placeholder || '') + '" />';
+    }
+    return '<div class="field">' + label + control + help + '</div>';
+  }
+
+  function openPluginConfig(name) {
+    const p = (state.plugins || []).find((x) => x.name === name);
+    if (!p) return;
+    const keys = Object.keys(p.configSchema || {});
+    const meta = '<div class="hint" style="margin-bottom:14px">v' + esc(p.version) + ' · ' + esc(p.author) + ' · <code class="inline">src/plugins/' + esc(name) + '/index.js</code></div>';
+    const body = meta + (keys.length
+      ? '<form id="cfg-form">' + keys.map((k) => fieldHtml(k, p.configSchema[k], p.config[k])).join('') + '</form>'
+      : '<div class="empty">这个插件没有可配置项。</div>');
+    openModal(p.displayName + ' · 配置', body,
+      '<button class="btn" data-action="reset-config" data-name="' + esc(name) + '">恢复默认</button>' +
+      '<button class="btn" data-action="modal-close">取消</button>' +
+      '<button class="btn btn-primary" data-action="save-config" data-name="' + esc(name) + '">保存</button>');
+    state.modalCtx = { type: 'config', name: name };
+  }
+
+  async function savePluginConfig(name) {
+    const p = (state.plugins || []).find((x) => x.name === name);
+    if (!p) return;
+    const cfg = {};
+    const form = document.getElementById('cfg-form');
+    if (form) {
+      for (const key of Object.keys(p.configSchema || {})) {
+        const el = form.querySelector('[name="' + key + '"]');
+        if (!el) continue;
+        if (el.type === 'hidden' || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
+          cfg[key] = el.value;
+        }
+      }
+    }
+    try {
+      await api('/api/plugins/' + encodeURIComponent(name) + '/config', { method: 'POST', body: { config: cfg } });
+      closeModal();
+      toast('配置已保存，下一条消息生效', 'ok');
+      route();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+
+  /* ---------------------------------------------------------------- 热加载 */
+  const ACTION_LABEL = { text: '文本回复', random: '随机语句', http: 'HTTP 接口', remote: '远程服务' };
+
+  const SCENES_ALL = ['group', 'c2c', 'channel', 'dm'];
+
+  const JS_STARTER = [
+    '// 在沙箱里跑的一段 JS，保存后立刻生效',
+    '// 可用：ctx.text / command / args / userName / userId / groupId / isAdmin',
+    '//      ctx.reply(文本) / ctx.log(文本)',
+    'definePlugin({',
+    '  // 命令：/ping 你好  →  回复「pong 你好」',
+    '  commands: {',
+    '    ping(ctx) {',
+    '      ctx.reply("pong " + ctx.args.join(" "));',
+    '    },',
+    '  },',
+    '',
+    '  // 不是命令的消息走这里，返回 true 表示已处理',
+    '  onMessage(ctx) {',
+    '    if (!ctx.text.includes("签到")) return false;',
+    '    ctx.reply("今天也来啦，" + ctx.userName + " 👋");',
+    '    return true;',
+    '  },',
+    '});',
+  ].join('\n');
+  const DYN_TEMPLATES = [
+    {
+      key: 'keyword',
+      name: '关键词回复',
+      desc: '消息里出现关键词就随机回一句，适合"在吗""你好"这类',
+      def: {
+        id: 'keyword-reply', name: '关键词回复', enabled: true,
+        match: { type: 'keyword', keywords: ['在吗', '你好'] },
+        action: { type: 'random', lines: ['在的 👋', '你好呀，有什么可以帮你？', '我在，直接说事～'] },
+        options: { adminOnly: false, cooldown: 5, scenes: SCENES_ALL }
+      }
+    },
+    {
+      key: 'http',
+      name: '接口查询',
+      desc: '调用一个 HTTP 接口，把返回内容发出来（示例是一言）',
+      def: {
+        id: 'hitokoto', name: '一言', enabled: true,
+        match: { type: 'command', command: 'hitokoto', alias: ['一言'] },
+        action: { type: 'http', method: 'GET', url: 'https://v1.hitokoto.cn/?encode=text', jsonPath: '', text: '{result}' },
+        options: { adminOnly: false, cooldown: 3, scenes: SCENES_ALL }
+      }
+    },
+    {
+      key: 'menu',
+      name: '固定菜单',
+      desc: '命令触发，返回一段固定文本（换行直接回车）',
+      def: {
+        id: 'server-menu', name: '玩法说明', enabled: true,
+        match: { type: 'command', command: 'start', alias: ['玩法', '怎么玩'] },
+        action: { type: 'text', text: '📋 服务器玩法\n· 生存 / 建筑 / 小游戏\n· 有问题直接 @管理员' },
+        options: { adminOnly: false, cooldown: 3, scenes: SCENES_ALL }
+      }
+    },
+    {
+      key: 'admin',
+      name: '管理员指令',
+      desc: '只有管理员能触发，用来发通知或查询',
+      def: {
+        id: 'admin-cmd', name: '管理员指令', enabled: true,
+        match: { type: 'command', command: 'notice' },
+        action: { type: 'text', text: '📢 通知：今晚 8 点服务器维护，预计 30 分钟。' },
+        options: { adminOnly: true, cooldown: 0, scenes: SCENES_ALL }
+      }
+    }
+  ];
+
+  const blankDef = () => ({
+    id: '', name: '', enabled: true,
+    match: { type: 'command', command: '', alias: [], keywords: [], pattern: '', flags: 'i' },
+    action: { type: 'text', text: '', lines: [], url: '', method: 'GET', jsonPath: '', body: '', template: '', token: '' },
+    options: { adminOnly: false, cooldown: 0, scenes: ['group', 'c2c', 'channel', 'dm'] }
+  });
+
+  function dynCard(d) {
+    const a = d.action || {};
+    const opt = d.options || {};
+    const meta = [];
+    if (opt.adminOnly) meta.push('仅管理员');
+    if (opt.cooldown) meta.push('冷却 ' + opt.cooldown + 's');
+    if ((opt.scenes || []).length && opt.scenes.length < 4) meta.push('仅' + opt.scenes.map((s) => ({ group: '群聊', c2c: '私聊', channel: '频道', dm: '私信' }[s] || s)).join('/'));
+    return '<div class="plugin ' + (d.enabled ? '' : 'off') + '">' +
+      '<div class="ph"><div style="flex:1">' +
+        '<div class="pname">' + esc(d.name) + '<span class="badge mute">' + esc(d.id) + '</span>' +
+          (d.enabled ? '<span class="badge ok">已启用</span>' : '<span class="badge mute">已禁用</span>') + '</div>' +
+        '<p class="pdesc" style="min-height:0">' + esc(d.trigger || '') + '</p>' +
+      '</div>' +
+      '<button class="switch ' + (d.enabled ? 'on' : '') + '" data-action="dyn-toggle" data-id="' + esc(d.id) + '" data-enabled="' + (d.enabled ? '1' : '0') + '"></button>' +
+      '</div>' +
+      '<div class="pcmd"><span class="cmd-chip">' + esc(d.kind === 'js' ? 'JS 代码' : ACTION_LABEL[a.type] || a.type || '') + '</span>' +
+        (a.type === 'http' || a.type === 'remote' ? '<span class="pmeta" style="font-size:11.5px;color:#98a2b3;align-self:center;overflow:hidden;text-overflow:ellipsis;max-width:280px">' + esc(a.url || '') + '</span>' : '') +
+      '</div>' +
+      '<div class="pf"><span class="pmeta">' + (meta.length ? esc(meta.join(' · ')) : '默认设置') + '</span>' +
+        '<span style="display:flex;gap:7px">' +
+          '<button class="btn" data-action="dyn-edit" data-id="' + esc(d.id) + '">编辑</button>' +
+          '<button class="btn btn-danger" data-action="dyn-del" data-id="' + esc(d.id) + '">删除</button>' +
+        '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openDynEditor(def, isNew) {
+    const d = def || blankDef();
+    const m = d.match || {};
+    const a = d.action || {};
+    state.dynEditing = isNew ? 'new' : 'edit';
+
+    const triggerValue = m.type === 'command' ? (m.command || '')
+      : m.type === 'keyword' ? (m.keywords || []).join(' | ')
+        : m.type === 'regex' ? (m.pattern || '') : '';
+    const textValue = a.type === 'random' ? (a.lines || []).join('\n') : (a.text || a.template || '');
+
+    const body =
+      '<div class="tab-bar">' +
+        '<button data-action="dyn-tab" data-tab="form">规则表单</button>' +
+        '<button data-action="dyn-tab" data-tab="json">JSON</button>' +
+        '<button data-action="dyn-tab" data-tab="js">JS 代码</button>' +
+      '</div>' +
+      '<div id="dyn_tab_form">' +
+        '<div style="display:flex;gap:12px">' +
+          '<div class="field" style="flex:1"><label>插件 ID</label><input class="input" id="dyn_id" value="' + esc(d.id || '') + '" placeholder="weather" ' + (isNew ? '' : 'readonly style="background:#f8fafc;color:#667085"') + ' /><div class="hint" style="margin-top:4px">小写字母/数字/-，保存后不建议再改</div></div>' +
+          '<div class="field" style="flex:1"><label>显示名称</label><input class="input" id="dyn_name" value="' + esc(d.name || '') + '" placeholder="天气查询" /></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px">' +
+          '<div class="field" style="flex:1"><label>触发方式</label><select class="input" id="dyn_mtype">' +
+            [['command', '命令（/xxx）'], ['keyword', '关键词包含'], ['regex', '正则表达式'], ['any', '任意消息']].map(([v, l]) => '<option value="' + v + '"' + (m.type === v ? ' selected' : '') + '>' + l + '</option>').join('') +
+          '</select></div>' +
+          '<div class="field" style="flex:1.2"><label id="dyn_trigger_label">触发内容</label><input class="input" id="dyn_trigger" value="' + esc(triggerValue) + '" placeholder="weather" /></div>' +
+        '</div>' +
+        '<div class="field"><label>回复方式</label><select class="input" id="dyn_atype">' +
+          [['text', '文本回复'], ['random', '随机语句'], ['http', 'HTTP 接口取数'], ['remote', '转发到远程服务（任意代码）']].map(([v, l]) => '<option value="' + v + '"' + (a.type === v ? ' selected' : '') + '>' + l + '</option>').join('') +
+        '</select></div>' +
+        '<div class="field" id="dyn_text_wrap"><label id="dyn_text_label">回复内容</label><textarea class="input" id="dyn_text" style="min-height:96px" placeholder="你好，{name}！">' + esc(textValue) + '</textarea></div>' +
+        '<div id="dyn_http_fields">' +
+          '<div style="display:flex;gap:12px">' +
+            '<div class="field" style="flex:2"><label>请求地址</label><input class="input" id="dyn_url" value="' + esc(a.url || '') + '" placeholder="https://api.example.com/weather?city={arg1}" /></div>' +
+            '<div class="field" style="flex:.7"><label>方法</label><select class="input" id="dyn_method"><option value="GET"' + (a.method !== 'POST' ? ' selected' : '') + '>GET</option><option value="POST"' + (a.method === 'POST' ? ' selected' : '') + '>POST</option></select></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:12px">' +
+            '<div class="field" style="flex:1"><label>JSON 路径</label><input class="input" id="dyn_jsonpath" value="' + esc(a.jsonPath || '') + '" placeholder="data.text" /><div class="hint" style="margin-top:4px">留空则用整个响应；取值后通过 {result} 使用</div></div>' +
+            '<div class="field" style="flex:1"><label>POST 请求体</label><input class="input" id="dyn_body" value="' + esc(a.body || '') + '" placeholder="{&quot;city&quot;:&quot;{arg1}&quot;}" /></div>' +
+          '</div>' +
+          '<div class="field"><label>请求头（JSON，可选）</label><textarea class="input mono" id="dyn_headers" style="min-height:54px" placeholder=\'{"X-Api-Key":"你的key"}\'>' + esc(Object.keys(a.headers || {}).length ? JSON.stringify(a.headers) : '') + '</textarea></div>' +
+        '</div>' +
+        '<div id="dyn_remote_fields">' +
+          '<div class="field"><label>服务地址</label><input class="input" id="dyn_url_remote" value="' + esc(a.url || '') + '" placeholder="https://your-bot.example.com/plugin" /><div class="hint" style="margin-top:4px">收到 POST 后返回 {reply} / {replies} / 纯文本</div></div>' +
+          '<div class="field"><label>Token（可选）</label><input class="input" id="dyn_token" value="' + esc(a.token || '') + '" placeholder="会以 Bearer 方式带上" /></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:12px">' +
+          '<div class="field" style="flex:1"><label>冷却（秒）</label><input class="input" id="dyn_cooldown" type="number" value="' + esc((d.options || {}).cooldown || 0) + '" /><div class="hint" style="margin-top:4px">同一用户触发间隔，0 = 不限制</div></div>' +
+          '<div class="field" style="flex:1"><label>权限</label><select class="input" id="dyn_admin"><option value="false"' + (!(d.options || {}).adminOnly ? ' selected' : '') + '>所有人可用</option><option value="true"' + ((d.options || {}).adminOnly ? ' selected' : '') + '>仅管理员</option></select></div>' +
+        '</div>' +
+        '<div class="field" style="margin-bottom:0"><label>测试这条规则</label>' +
+          '<div style="display:flex;gap:8px"><input class="input" id="dyn_test_text" placeholder="输入一条模拟消息，留空自动填 /命令 测试" style="flex:1" /><button class="btn" data-action="dyn-test">试运行</button></div>' +
+          '<div class="preview hidden" id="dyn_test_result"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div id="dyn_tab_json" class="hidden">' +
+        '<div class="hint" style="margin-bottom:8px">直接编辑完整定义，保存时以这里为准。可复制别人分享的 JSON 粘进来。</div>' +
+        '<textarea class="input mono" id="dyn_json" style="min-height:320px;font-size:12px;line-height:1.65">' + esc(JSON.stringify(d, null, 2)) + '</textarea>' +
+      '</div>' +
+      '<div id="dyn_tab_js" class="hidden">' +
+        '<div class="hint" style="margin-bottom:8px">写一段 JS，保存后立刻运行（QuickJS 沙箱，800ms 超时、16MB 内存）。取消注释即可当模板用。</div>' +
+        '<textarea class="input mono" id="dyn_js" spellcheck="false" style="min-height:300px;font-size:12px;line-height:1.6">' + esc(d.source || JS_STARTER) + '</textarea>' +
+        '<div style="display:flex;gap:12px;margin-top:12px">' +
+          '<div class="field" style="flex:1;margin:0"><label>冷却（秒）</label><input class="input" id="dyn_js_cooldown" type="number" value="' + esc((d.options || {}).cooldown || 0) + '" /></div>' +
+          '<div class="field" style="flex:1;margin:0"><label>权限</label><select class="input" id="dyn_js_admin"><option value="false"' + (!(d.options || {}).adminOnly ? ' selected' : '') + '>所有人可用</option><option value="true"' + ((d.options || {}).adminOnly ? ' selected' : '') + '>仅管理员</option></select></div>' +
+        '</div>' +
+        '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12.5px;color:var(--muted)">可用 API（点开）</summary>' +
+          '<div class="hint" style="line-height:1.9;margin-top:6px">' +
+            '<code class="inline">ctx.text</code> 文本 · <code class="inline">ctx.command</code> 命令 · <code class="inline">ctx.args</code> 参数数组 · <code class="inline">ctx.userName</code> · <code class="inline">ctx.userId</code> · <code class="inline">ctx.groupId</code> · <code class="inline">ctx.isAdmin</code><br/>' +
+            '<code class="inline">ctx.reply(文本)</code> 回复（最多 5 条）· <code class="inline">ctx.log(文本)</code> 写日志<br/>' +
+            '导出方式：<code class="inline">definePlugin({ commands: { 命令名(ctx){} }, onMessage(ctx){ return true } })</code> 或 <code class="inline">module.exports = {...}</code>。' +
+            '沙箱里没有网络和存储，只有纯计算。' +
+          '</div>' +
+        '</details>' +
+      '</div>';
+
+    openModal(isNew ? '新建自定义插件' : '编辑：' + (d.name || d.id), body,
+      '<button class="btn" data-action="modal-close">取消</button>' +
+      '<button class="btn btn-primary" data-action="dyn-save">保存并生效</button>');
+
+    $('#dyn_mtype').addEventListener('change', syncDynFields);
+    $('#dyn_atype').addEventListener('change', syncDynFields);
+    syncDynFields();
+    switchDynTab(d.kind === 'js' ? 'js' : 'form');
+  }
+
+  function switchDynTab(mode) {
+    state.dynMode = mode;
+    document.querySelectorAll('.tab-bar button[data-action="dyn-tab"]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-tab') === mode));
+    ['form', 'json', 'js'].forEach((m) => {
+      const el = document.getElementById('dyn_tab_' + m);
+      if (el) el.classList.toggle('hidden', m !== mode);
+    });
+  }
+
+  function collectDynJs() {
+    const id = $('#dyn_id').value.trim().toLowerCase();
+    const prev = (state.dynamic || []).find((x) => x.id === id) || {};
+    return {
+      id,
+      name: $('#dyn_name').value.trim(),
+      enabled: prev.enabled !== false,
+      kind: 'js',
+      source: $('#dyn_js').value,
+      options: {
+        adminOnly: $('#dyn_js_admin').value === 'true',
+        cooldown: Number($('#dyn_js_cooldown').value) || 0,
+        scenes: (prev.options && prev.options.scenes) || ['group', 'c2c', 'channel', 'dm'],
+      },
+    };
+  }
+
+  function syncDynFields() {
+    const mt = $('#dyn_mtype').value;
+    const at = $('#dyn_atype').value;
+    $('#dyn_trigger_label').textContent = { command: '命令名（不含 /）', keyword: '关键词（多个用 | 分隔）', regex: '正则表达式', any: '无需填写' }[mt];
+    $('#dyn_trigger').style.display = mt === 'any' ? 'none' : '';
+    $('#dyn_trigger').placeholder = { command: 'weather', keyword: '天气 | 气温', regex: '^查\\s*(.+)$', any: '' }[mt] || '';
+    $('#dyn_http_fields').style.display = at === 'http' ? '' : 'none';
+    $('#dyn_remote_fields').style.display = at === 'remote' ? '' : 'none';
+    $('#dyn_text_wrap').style.display = (at === 'text' || at === 'random' || at === 'http') ? '' : 'none';
+    $('#dyn_text_label').textContent = at === 'random' ? '候选回复（每行一条）' : at === 'http' ? '回复模板（可用 {result}）' : '回复内容';
+    $('#dyn_text').placeholder = at === 'random' ? '第一条\n第二条\n第三条' : at === 'http' ? '🌤 {result}' : '你好，{name}！';
+  }
+
+  function collectDynForm() {
+    const mtype = $('#dyn_mtype').value;
+    const atype = $('#dyn_atype').value;
+    const prev = (state.dynamic || []).find((x) => x.id === $('#dyn_id').value.trim().toLowerCase()) || blankDef();
+    const match = { type: mtype, alias: (prev.match && prev.match.alias) || [] };
+    const raw = $('#dyn_trigger').value.trim();
+    if (mtype === 'command') match.command = raw.replace(/^[/!！]+/, '').toLowerCase();
+    if (mtype === 'keyword') match.keywords = raw.split(/[|,，]/).map((s) => s.trim()).filter(Boolean);
+    if (mtype === 'regex') { match.pattern = raw; match.flags = 'i'; }
+
+    const action = { type: atype };
+    const prevHeaders = (prev.action && prev.action.headers) || {};
+    if (Object.keys(prevHeaders).length) action.headers = prevHeaders;
+    const text = $('#dyn_text').value;
+    if (atype === 'random') action.lines = text.split('\n').map((s) => s.trim()).filter(Boolean);
+    else if (atype === 'text') action.text = text;
+    else if (atype === 'http') {
+      action.text = text;
+      action.url = $('#dyn_url').value.trim();
+      action.method = $('#dyn_method').value;
+      action.jsonPath = $('#dyn_jsonpath').value.trim();
+      action.body = $('#dyn_body').value;
+      const rawHeaders = ($('#dyn_headers') ? $('#dyn_headers').value.trim() : '');
+      if (rawHeaders) {
+        let parsed;
+        try { parsed = JSON.parse(rawHeaders); } catch (e) { throw new Error('请求头不是合法 JSON'); }
+        if (parsed && typeof parsed === 'object') action.headers = parsed;
+      }
+    } else if (atype === 'remote') {
+      action.url = $('#dyn_url_remote').value.trim();
+      action.token = $('#dyn_token').value.trim();
+    }
+
+    return {
+      id: $('#dyn_id').value.trim().toLowerCase(),
+      name: $('#dyn_name').value.trim(),
+      enabled: prev.enabled !== false,
+      match,
+      action,
+      options: {
+        adminOnly: $('#dyn_admin').value === 'true',
+        cooldown: Number($('#dyn_cooldown').value) || 0,
+        scenes: (prev.options && prev.options.scenes) || ['group', 'c2c', 'channel', 'dm']
+      }
+    };
+  }
+
+  async function saveDyn() {
+    const activeTab = document.querySelector('.tab-bar button.on');
+    let plugin;
+    try {
+      const mode = state.dynMode || 'form';
+      plugin = mode === 'json'
+        ? JSON.parse($('#dyn_json').value)
+        : mode === 'js'
+          ? collectDynJs()
+          : collectDynForm();
+    } catch (e) {
+      toast((e instanceof SyntaxError ? 'JSON 解析失败：' : '') + e.message, 'err');
+      return;
+    }
+    try {
+      const r = await api('/api/dynamic', { method: 'POST', body: { plugin } });
+      closeModal();
+      toast(r.created ? '规则已创建，下条消息生效' : '规则已保存，立即生效', 'ok');
+      route();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+
+  async function testDyn() {
+    const box = $('#dyn_test_result');
+    box.classList.remove('hidden');
+    box.innerHTML = '<span class="k">测试中…</span>';
+    try {
+      let plugin;
+      try {
+        const mode = state.dynMode || 'form';
+        plugin = mode === 'js'
+          ? collectDynJs()
+          : mode === 'json'
+            ? JSON.parse($('#dyn_json').value)
+            : collectDynForm();
+      } catch (err) {
+        box.innerHTML = '<span class="k">' + esc(err.message) + '</span>';
+        return;
+      }
+      const data = await api('/api/dynamic/test', {
+        method: 'POST',
+        body: { plugin, text: $('#dyn_test_text').value.trim() || undefined }
+      });
+      if (data.js) {
+        const p = data.preview || {};
+        let html = p.error
+          ? '<div class="k">运行出错：</div>' + esc(p.error)
+          : '<div class="k">运行结果：</div>' + (p.replies && p.replies.length ? esc(p.replies.join('\n\n')) : '<span class="k">没有回复</span>');
+        if (p.logs && p.logs.length) html += '\n\n<div class="k">日志：</div>' + esc(p.logs.join('\n'));
+        box.innerHTML = html;
+        return;
+      }
+      if (!data.matched) {
+        box.innerHTML = '<span class="k">没有命中这条消息。</span>检查触发方式：命令要带前缀（/weather），关键词要出现在文本里，正则要能匹配。';
+        return;
+      }
+      if (data.preview.request) {
+        const r = data.preview.request;
+        box.innerHTML = '<div class="k">命中，将发出请求（试运行不会真的发出）：</div>' + esc(r.method + ' ' + r.url) + (r.body ? '\n' + esc(r.body) : '');
+        return;
+      }
+      if (data.preview.replies && data.preview.replies.length) {
+        box.innerHTML = '<div class="k">命中，回复预览：</div>' + esc(data.preview.replies.join('\n\n'));
+        return;
+      }
+      box.innerHTML = '<span class="k">命中，但没有产生回复内容。</span>';
+    } catch (e) {
+      box.innerHTML = '<span class="k">测试失败：</span>' + esc(e.message);
+    } finally {
+      box.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  /* ---------------------------------------------------------------- 调试台 */
+  async function renderPlayground(view) {
+    if (!state.plugins) {
+      try { state.plugins = (await api('/api/plugins')).plugins; } catch (e) { /* ignore */ }
+    }
+    view.innerHTML =
+      '<div class="page-head"><p style="margin:0">模拟一条 QQ 消息，完整走一遍「接收 → 分发 → 插件 → 回复」链路，不会真的发到 QQ。</p></div>' +
+      '<div class="card pad" style="padding-bottom:14px">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+          '<div class="seg"><button data-action="scene" data-scene="group" class="' + (state.tab === 'group' ? 'on' : '') + '">群聊 @机器人</button><button data-action="scene" data-scene="c2c" class="' + (state.tab === 'c2c' ? 'on' : '') + '">私聊</button></div>' +
+          '<span class="hint">提示：先试 /help、/hello 云宝、/roll 2d6</span>' +
+        '</div>' +
+        '<div class="chips">' +
+          ['/help', '/hello 云宝', '/roll 2d6', '/time', '/id', '你好'].map((t) => '<button class="chip" data-action="fill" data-text="' + esc(t) + '">' + esc(t) + '</button>').join('') +
+        '</div>' +
+      '</div>' +
+      '<div class="chat-wrap" style="margin-top:14px">' +
+        '<div class="chat-body" id="chat-body"></div>' +
+        '<div class="chat-input">' +
+          '<input id="chat-input" placeholder="输入消息，回车发送…" autocomplete="off" />' +
+          '<button class="btn btn-primary" data-action="send">发送</button>' +
+        '</div>' +
+      '</div>' +
+      '';
+    renderChat();
+    const input = $('#chat-input');
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendPlayground(); });
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function renderChat() {
+    const body = $('#chat-body');
+    if (!body) return;
+    if (!state.chat.length) {
+      body.innerHTML = '<div class="empty">还没有消息，点上面的快捷指令或输入 /help<br/><span style="font-size:12px;color:#98a2b3">模拟身份：SIM_USER_10001 / SIM_GROUP_90001（想测管理员命令就把它填到设置里）</span></div>';
+      return;
+    }
+    body.innerHTML = state.chat.map((m) => {
+      if (m.role === 'me') {
+        return '<div class="bubble-row me"><div class="bubble me">' + esc(m.text) + '</div><div class="avatar">我</div></div>';
+      }
+      return '<div class="bubble-row"><div class="avatar bot">B</div><div><div class="bubble bot">' + esc(m.text) + '</div>' +
+        (m.meta ? '<div class="bmeta">' + m.meta.map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '</div></div>';
+    }).join('');
+    body.scrollTop = body.scrollHeight;
+  }
+
+  async function sendPlayground() {
+    const input = $('#chat-input');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    state.chat.push({ role: 'me', text: text });
+    renderChat();
+    try {
+      const data = await api('/api/playground', { method: 'POST', body: { text: text, scene: state.tab } });
+      const r = data.result || {};
+      const meta = [];
+      if (r.plugin) meta.push('插件 ' + r.plugin);
+      if (r.command) meta.push('命令 /' + r.command);
+      if (r.skipped) meta.push('跳过：' + r.skipped);
+      if (r.error) meta.push('错误：' + r.error);
+      meta.push(r.cost + 'ms');
+      if (!data.replies.length) {
+        state.chat.push({ role: 'bot', text: '（没有回复）', meta: meta });
+      } else {
+        data.replies.forEach((rep, i) => {
+          state.chat.push({ role: 'bot', text: rep.content, meta: i === 0 ? meta : null });
+        });
+      }
+    } catch (e) {
+      state.chat.push({ role: 'bot', text: '⚠️ ' + e.message, meta: ['请求失败'] });
+    }
+    renderChat();
+  }
+
+  /* ---------------------------------------------------------------- 日志 */
+  async function renderLogs(view) {
+    view.innerHTML = '<div class="empty">加载中…</div>';
+    const data = await api('/api/logs?limit=200');
+    view.innerHTML =
+      '<div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">' +
+        '<div><p style="margin:0">最近 200 条事件记录（D1 中保留 7 天）</p></div>' +
+        '<div style="display:flex;gap:8px"><button class="btn" data-action="refresh">刷新</button><button class="btn btn-danger" data-action="clear-logs">清空</button></div>' +
+      '</div>' +
+      '<div class="card"><div class="table-scroll">' + logTable(data.logs) + '</div></div>';
+  }
+
+  /* ---------------------------------------------------------------- 设置 */
+  async function renderSettings(view) {
+    const data = await api('/api/settings');
+    state.settings = data.settings;
+    const s = data.settings;
+    const sw = (key, label, help) =>
+      '<div class="row"><div><div style="font-weight:600;font-size:13px">' + esc(label) + '</div><div class="hint" style="margin-top:2px">' + esc(help) + '</div></div>' +
+      '<button class="switch ' + (s[key] ? 'on' : '') + '" data-action="toggle-setting" data-key="' + esc(key) + '"></button>' +
+      '<input type="hidden" id="set_' + esc(key) + '" value="' + (s[key] ? 'true' : 'false') + '" /></div>';
+
+    view.innerHTML =
+      '<div class="page-head"><p style="margin:0">所有设置保存后立即生效。控制台密码通过 Worker secret 管理。</p></div>' +
+      '<div class="grid-2">' +
+        '<div class="card">' +
+          '<div class="card-head"><h3>基础</h3></div>' +
+          '<div class="card-body">' +
+            '<div class="field"><label>机器人昵称</label><input class="input" id="set_botName" value="' + esc(s.botName) + '" /></div>' +
+            '<div class="field"><label>命令前缀</label><input class="input" id="set_prefix" value="' + esc(s.prefix) + '" /><div class="hint" style="margin-top:4px">多个前缀用空格分隔，例如 <code class="inline">/ !</code></div></div>' +
+            '<div class="field"><label>管理员 openid</label><textarea class="input" id="set_admins" placeholder="在聊天里发送 /id 可查看自己的 openid">' + esc(s.admins) + '</textarea><div class="hint" style="margin-top:4px">逗号或换行分隔，可使用 /enable /disable /plugins 等管理命令</div></div>' +
+            '<div class="field"><label>群白名单（group_openid）</label><textarea class="input" id="set_allowGroups" placeholder="留空 = 所有群都响应">' + esc(s.allowGroups) + '</textarea></div>' +
+            '<div class="field"><label>单用户每分钟限流</label><input class="input" id="set_rateLimit" type="number" value="' + esc(s.rateLimit) + '" /><div class="hint" style="margin-top:4px">0 表示不限制</div></div>' +
+            '<button class="btn btn-primary" data-action="save-settings">保存设置</button>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="card">' +
+            '<div class="card-head"><h3>QQ 凭证</h3><span id="cred-badge"></span></div>' +
+            '<div class="card-body" id="cred-box"><div class="hint">加载中…</div></div>' +
+          '</div>' +
+          '<div class="card" style="margin-top:14px">' +
+            '<div class="card-head"><h3>行为开关</h3></div>' +
+            '<div class="card-body" style="padding-top:4px">' +
+              sw('enableC2C', '响应私聊消息', '关闭后只处理群聊 @ 消息') +
+              sw('replyOnError', '出错时回复提示', '插件抛异常时在会话里提示，便于排查') +
+              sw('autoReply', '允许关键词自动回复', '插件 onMessage 的兜底逻辑总开关') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    loadQqCred();
+  }
+
+  /** 设置页里的 QQ 凭证卡片 */
+  async function loadQqCred() {
+    const box = $('#cred-box');
+    if (!box) return;
+    let c;
+    try { c = await api('/api/qq/credentials'); } catch (e) { box.innerHTML = '<div class="hint">' + esc(e.message) + '</div>'; return; }
+
+    const badge = $('#cred-badge');
+    if (badge) {
+      badge.className = 'badge ' + (c.source === 'env' ? 'ok' : c.source === 'db' ? 'info' : 'warn');
+      badge.textContent = c.source === 'env' ? '环境变量' : c.source === 'db' ? '数据库' : '未配置';
+    }
+
+    if (c.envLocked) {
+      box.innerHTML =
+        '<p class="hint" style="margin:0 0 8px">已通过 <code class="inline">wrangler secret</code> 配置环境变量，它的优先级高于网页配置。</p>' +
+        '<div class="row" style="border:0;padding:4px 0"><span class="label">AppID</span><span class="value mono">' + esc(c.appId || '—') + '</span></div>' +
+        '<div class="hint">要改用网页配置，请先删除环境变量中的 QQ_APP_ID / QQ_BOT_SECRET 再重新部署。</div>';
+      return;
+    }
+
+    box.innerHTML =
+      '<div class="field"><label>AppID</label><input class="input" id="cred_appid" placeholder="' + esc(c.appId || '开放平台 → 开发设置 → AppID') + '" /></div>' +
+      '<div class="field"><label>BotSecret（AppSecret，32 位）</label><input class="input" id="cred_secret" type="password" placeholder="' + (c.hasSecret ? '已保存，留空不会修改' : '32 位密钥，用于回调验签') + '" /></div>' +
+      '<div style="display:flex;gap:8px">' +
+        '<button class="btn btn-primary" data-action="save-cred">保存凭证</button>' +
+        (c.source === 'db' ? '<button class="btn btn-danger" data-action="clear-cred">清除</button>' : '') +
+      '</div>' +
+      '<div class="hint" style="margin-top:10px;line-height:1.7">填完保存即可生效，无需重新部署。密钥以明文存在 D1，<b>仅建议在无法使用 wrangler secret 时使用</b>，并确保控制台密码足够强。</div>';
+  }
+
+  async function saveCred() {
+    const appId = $('#cred_appid').value.trim();
+    const secret = $('#cred_secret').value.trim();
+    if (!appId || !secret) return toast('AppID 与 BotSecret 都要填写', 'err');
+    try {
+      await api('/api/qq/credentials', { method: 'POST', body: { appId, secret } });
+      toast('凭证已保存，立即生效', 'ok');
+      loadQqCred();
+      refreshSideStatus();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+
+  async function saveSettings() {
+    const payload = {
+      botName: $('#set_botName').value,
+      prefix: $('#set_prefix').value,
+      admins: $('#set_admins').value,
+      allowGroups: $('#set_allowGroups').value,
+      rateLimit: $('#set_rateLimit').value,
+      enableC2C: $('#set_enableC2C').value === 'true',
+      replyOnError: $('#set_replyOnError').value === 'true',
+      autoReply: $('#set_autoReply').value === 'true'
+    };
+    try {
+      await api('/api/settings', { method: 'POST', body: { settings: payload } });
+      toast('设置已保存', 'ok');
+      route();
+    } catch (e) { toast(e.message, 'err'); }
+  }
+
+  /* ---------------------------------------------------------------- 帮助 */
+  const HELP_TABS = [
+    { id: 'start', label: '快速上手' },
+    { id: 'deploy', label: '部署' },
+    { id: 'plugin', label: '插件开发' },
+    { id: 'hotload', label: '自定义插件' },
+    { id: 'faq', label: '常见问题' }
+  ];
+
+  const codeBlock = (t) => '<pre>' + esc(t) + '<button class="cp" data-action="copy" data-text="' + esc(t) + '">复制</button></pre>';
+
+  function renderHelp(view) {
+    view.innerHTML =
+      '<div class="card" style="overflow:hidden">' +
+        '<div style="padding:14px 18px 0;border-bottom:1px solid var(--line-2)">' +
+          '<div class="tab-bar" style="margin-bottom:12px">' +
+            HELP_TABS.map((t, i) => '<button class="' + (i === 0 ? 'on' : '') + '" data-action="help-tab" data-tab="' + t.id + '">' + t.label + '</button>').join('') +
+          '</div>' +
+        '</div>' +
+        '<div class="card-body" id="help-body"></div>' +
+      '</div>';
+    renderHelpTab('start');
+  }
+
+  function renderHelpTab(id) {
+    document.querySelectorAll('.tab-bar button[data-action="help-tab"]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-tab') === id));
+    const body = document.getElementById('help-body');
+    if (!body) return;
+    const host = (state.overview && state.overview.bot.host) || location.host;
+    const builders = { start: helpStart, deploy: () => helpDeploy(host), plugin: helpPlugin, hotload: helpHotload, faq: helpFaq };
+    body.innerHTML = (builders[id] || helpStart)();
+  }
+
+  function step(num, title, html) {
+    return '<div class="step"><div class="num">' + num + '</div><div style="flex:1"><h4>' + title + '</h4>' + html + '</div></div>';
+  }
+
+  function helpStart() {
+    const host = (state.overview && state.overview.bot.host) || location.host;
+    return '<div style="padding-top:4px">' +
+      step(1, '填 QQ 凭证', '<p>打开「设置 → QQ 凭证」，填 AppID 与 AppSecret（32 位），保存即生效。AppID 在 <a href="https://q.qq.com" target="_blank" rel="noreferrer">QQ 开放平台</a> 的「开发设置」里。</p>') +
+      step(2, '配回调地址', '<p>在开放平台「开发设置 → 回调配置」填下面的地址，然后订阅事件。</p>' +
+        '<pre>' + esc('https://' + host + '/webhook') + '<button class="cp" data-action="copy" data-text="' + esc('https://' + host + '/webhook') + '">复制</button></pre>' +
+        '<p><code class="inline">C2C_MESSAGE_CREATE</code> 单聊 · <code class="inline">GROUP_AT_MESSAGE_CREATE</code> 群 @。平台会立刻发一次 op=13 校验，日志里看到「通过回调地址校验」即成功。</p>') +
+      step(3, '在群里试一下', '<p>把测试号加进沙箱，群里 <b>@机器人</b> 发 <code class="inline">/help</code>。也可以先到「调试台」离线验证，不会发真实消息。</p>') +
+      '<div class="section-title">常用命令</div>' +
+      '<table class="table"><thead><tr><th style="width:150px">命令</th><th>说明</th></tr></thead><tbody>' +
+        [['/help', '命令菜单（插件增删后自动更新）'],
+         ['/hello、/echo', '示例插件，用来验证连通性'],
+         ['/ai <问题>', 'AI 聊天（需配置模型）'],
+         ['/plugins、/enable', '管理插件（仅管理员）']]
+          .map((r) => '<tr><td class="mono">' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '<p class="hint" style="margin-top:12px">群消息只有 @机器人 才会推送，这是平台行为，不是没响应。</p>' +
+      '</div>';
+  }
+
+  function helpDeploy(host) {
+    return '<div style="padding-top:4px">' +
+      '<p class="hint" style="margin:0 0 6px">已经部署过可以跳过。命令都在项目根目录执行，全部在 Cloudflare 免费额度内。</p>' +
+      step(1, '安装依赖并登录', '<p>需要 Node.js 18+，<code class="inline">wrangler login</code> 会打开浏览器授权。</p>' + codeBlock('npm install\nnpx wrangler login')) +
+      step(2, '创建 D1 数据库', '<p>把输出的 <code class="inline">database_id</code> 填进 <code class="inline">wrangler.toml</code>，然后建表。不绑也能跑，但数据在内存里，重启即丢。</p>' +
+        codeBlock('npx wrangler d1 create cloudbot\nnpx wrangler d1 execute cloudbot --remote --file=./schema.sql')) +
+      step(3, '配置密钥', '<p>也可以跳过这步，部署后直接在这里的「设置 → QQ 凭证」里填。</p>' +
+        codeBlock('npx wrangler secret put QQ_APP_ID\nnpx wrangler secret put QQ_BOT_SECRET\nnpx wrangler secret put ADMIN_PASSWORD\nnpx wrangler secret put SESSION_SECRET')) +
+      step(4, '部署', codeBlock('npx wrangler deploy')) +
+      step(5, '绑定自己的域名（可选但建议）', '<p>workers.dev 在国内常被 DNS 污染。给 Worker 加自定义域名，然后用新域名做回调地址。</p>' +
+        codeBlock('# wrangler.toml\nroutes = [\n  { pattern = "bot.example.com", custom_domain = true }\n]')) +
+      step(6, '配 QQ 平台回调', '<pre>' + esc('https://' + host + '/webhook') + '<button class="cp" data-action="copy" data-text="' + esc('https://' + host + '/webhook') + '">复制</button></pre>') +
+      '</div>';
+  }
+
+  function helpPlugin() {
+    return '<div style="padding-top:4px">' +
+      '<p class="hint" style="margin:0 0 10px">新增插件 = 加一个文件 + 注册一行 + <code class="inline">npx wrangler deploy</code>。运行期的开关和配置在「插件」页改，不用重新部署。</p>' +
+      codeBlock("// src/plugins/my-plugin/index.js\nimport { definePlugin } from '../../core/plugin.js';\n\nexport default definePlugin({\n  name: 'my-plugin',        // 唯一标识，也是目录名\n  displayName: '我的插件',\n  description: '一句话介绍',\n\n  config: {                 // WebUI 自动生成表单\n    reply: { type: 'string', label: '回复内容', default: 'pong' },\n  },\n\n  commands: [{\n    name: 'ping',\n    alias: ['延迟'],\n    description: '测试延迟',\n    handler: async (ctx) => {\n      const n = await ctx.scopedStore.incr('calls');\n      await ctx.reply(`${ctx.config.reply} #${n}`);\n    },\n  }],\n\n  // 非命令消息兜底，返回 true 表示已处理\n  async onMessage(ctx) {\n    if (!ctx.text.includes('在吗')) return false;\n    await ctx.reply('在的 👋');\n    return true;\n  },\n});") +
+      '<p class="hint">然后在 <code class="inline">src/plugins/index.js</code> 里 import 并加进 <code class="inline">pluginDefs</code>。可以复制 <code class="inline">src/plugins/example/</code> 当模板。</p>' +
+      '<div class="section-title">插件字段</div>' +
+      '<table class="table"><tbody>' +
+        [['name / displayName', '唯一标识 / 控制台显示名'],
+         ['priority', 'onMessage 执行顺序，越大越先'],
+         ['config', '配置 schema：string / number / boolean / select'],
+         ['commands[]', '{ name, alias, description, usage, admin, cooldown, handler }'],
+         ['onMessage(ctx)', '非命令消息兜底，返回 true 截断后续插件'],
+         ['onEvent(ctx, name)', '非消息事件（入群、加好友…）']]
+          .map((r) => '<tr><td class="mono" style="width:190px">' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '<div class="section-title">ctx 能力</div>' +
+      '<table class="table"><tbody>' +
+        [['ctx.text / command / args', '去 @ 后的文本、命令名、参数数组'],
+         ['ctx.scene / userId / groupId', 'group、c2c、channel、dm 与发送者标识'],
+         ['ctx.isAdmin', '是否在管理员名单'],
+         ['ctx.config', '当前插件配置（已按 schema 转类型）'],
+         ['ctx.reply(text)', '回复当前会话，自动处理 msg_id / msg_seq'],
+         ['ctx.scopedStore', '插件私有 KV：get/set/del/incr/json/setJson，支持 TTL'],
+         ['ctx.env / ctx.bot', 'Worker 环境变量 / QQ API 客户端']]
+          .map((r) => '<tr><td class="mono" style="width:230px">' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '</div>';
+  }
+
+  function helpHotload() {
+    return '<div style="padding-top:4px">' +
+      '<p class="hint" style="margin:0 0 10px">「自定义插件」页创建的东西存在数据库里，保存后下一条消息就生效，不需要重新部署。</p>' +
+      '<table class="table"><thead><tr><th style="width:130px">类型</th><th>能做什么</th><th style="width:150px">你要做的</th></tr></thead><tbody>' +
+        '<tr><td>规则插件</td><td>关键词回复、命令、查接口、随机语句</td><td>填表单 / 上传 JSON</td></tr>' +
+        '<tr><td>远程插件</td><td>任意复杂逻辑（你自己的代码）</td><td>填一个你服务的 URL</td></tr>' +
+      '</tbody></table>' +
+      '<div class="section-title">匹配与动作</div>' +
+      '<table class="table"><tbody>' +
+        [['match.type', 'command 命令 · keyword 关键词 · regex 正则（捕获组变 {arg1}）· any 任意消息'],
+         ['action.type', 'text 文本 · random 随机 · http 请求接口 · remote 转发到你服务'],
+         ['options', 'adminOnly 仅管理员 · cooldown 冷却秒数 · scenes 生效场景']]
+          .map((r) => '<tr><td class="mono" style="width:130px">' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '<div class="section-title">模板变量</div>' +
+      '<div class="hint" style="line-height:2">' +
+        ['{name}', '{user}', '{id}', '{group}', '{text}', '{args}', '{arg1}', '{time}', '{date}', '{random}', '{result}', '{json:字段}']
+          .map((v) => '<span class="kbd">' + v + '</span>').join(' ') +
+      '</div>' +
+      '<p class="hint" style="margin-top:8px"><b>{result}</b> 是接口返回值整体；<b>{json:online}</b> 可直接取返回 JSON 的某一项（支持 <code class="inline">a.b.c</code> 嵌套）；<b>{arg1}</b> 是命令参数或正则捕获组。</p>' +
+      '<div class="section-title">远程插件协议</div>' +
+      '<p class="hint" style="margin:0 0 6px">Worker 会 POST 到你的地址，返回 <code class="inline">{"reply":"..."}</code>、<code class="inline">{"replies":[...]}</code> 或纯文本：</p>' +
+      codeBlock('{\n  "plugin": { "id": "x", "name": "y" },\n  "event": {\n    "text": "查天气 北京", "command": "查天气",\n    "args": ["北京"], "scene": "group",\n    "userId": "...", "userName": "...", "groupId": "...",\n    "messageId": "..."\n  }\n}') +
+      '<p class="hint">填了 Token 会带上 <code class="inline">Authorization: Bearer &lt;token&gt;</code>。</p>' +
+      '<div class="section-title">代码插件（直接写 JS）</div>' +
+      '<p class="hint" style="margin:0 0 6px">编辑器第三个 tab 可以直接写 JS，跑在 Worker 内的 <b>QuickJS 沙箱</b>里，保存后立即生效，不用重新部署。</p>' +
+      codeBlock("definePlugin({\n  // /ping 你好  →  「pong 你好」\n  commands: {\n    ping(ctx) {\n      ctx.reply(\'pong \' + ctx.args.join(\' \'));\n    },\n  },\n\n  // 非命令消息走这里，返回 true 表示已处理\n  onMessage(ctx) {\n    if (!ctx.text.includes(\'签到\')) return false;\n    ctx.reply(\'今天也来啦，\' + ctx.userName);\n    return true;\n  },\n});") +
+      '<p class="hint" style="margin:8px 0 0">沙箱里没有网络、没有存储、没有定时器，只有纯计算：<code class="inline">ctx.text/command/args/userName/userId/groupId/isAdmin</code> 与 <code class="inline">ctx.reply()/ctx.log()</code>。' +
+      '超时 800ms、内存 16MB、最多回 5 条。要发 HTTP 请求请用规则插件或远程插件。</p>' +
+      '</div>';
+  }
+
+  function helpFaq() {
+    return '<div style="padding-top:4px">' +
+      faq('控制台提示未配置密钥', '确认已经填了 QQ 凭证（设置页），或者用 wrangler secret 配置。secret 改完需要重新 deploy 才会注入已有实例。') +
+      faq('打不开 xxx.workers.dev / 回调校验失败', 'workers.dev 在国内常被 DNS 污染（解析到 202.160.x.x）。给 Worker 绑定自定义域名，再用新域名做回调地址。') +
+      faq('回调校验失败 / 验签不匹配', 'AppSecret 必须与开放平台完全一致，且为 32 个字符；不一致时 op=13 会 500，普通事件会 401。') +
+      faq('群里发消息没反应', '群消息只有 @机器人 才会推送；确认已订阅 GROUP_AT_MESSAGE_CREATE，机器人没被禁言。') +
+      faq('未知命令会回复吗', '会。发 /xxx 找不到命令时，任何场景都会回一句「没有这个命令」，不会静默。') +
+      faq('免费额度够用吗', 'Workers 每天 10 万请求、D1 每天 500 万行读，个人和小群完全够用。') +
+      '</div>';
+  }
+
+  function faq(q, a) {
+    return '<details><summary>' + esc(q) + '</summary><div class="dbody">' + esc(a) + '</div></details>';
+  }
+
+  /* ---------------------------------------------------------------- 交互 */
+  document.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) {
+      if (e.target.id === 'modal') closeModal();
+      return;
+    }
+    const action = el.getAttribute('data-action');
+    const name = el.getAttribute('data-name');
+
+    switch (action) {
+      case 'logout':
+        try { await api('/api/auth/logout', { method: 'POST' }); } catch (err) { /* ignore */ }
+        showLogin();
+        break;
+      case 'refresh': {
+        const id = (location.hash.replace('#/', '') || 'overview').split('?')[0];
+        if (id === 'overview') { state.overview = null; }
+        route();
+        break;
+      }
+      case 'copy':
+        copyText(el.getAttribute('data-text') || '');
+        break;
+      case 'goto-help':
+      case 'goto-guide':
+        location.hash = '#/help';
+        break;
+      case 'goto-playground':
+        location.hash = '#/playground';
+        break;
+      case 'help-tab':
+        renderHelpTab(el.getAttribute('data-tab'));
+        break;
+      case 'modal-close':
+        closeModal();
+        break;
+      case 'test-qq': {
+        el.disabled = true;
+        el.textContent = '测试中…';
+        try {
+          const d = await api('/api/qq/test', { method: 'POST' });
+          toast('连接成功：' + (d.bot.username || d.bot.id || 'OK'), 'ok');
+        } catch (err) {
+          toast(err.message, 'err');
+        } finally {
+          el.disabled = false;
+          el.textContent = '测试 QQ 凭证';
+        }
+        break;
+      }
+      case 'toggle-plugin': {
+        const enabled = el.getAttribute('data-enabled') === '1';
+        el.disabled = true;
+        try {
+          await api('/api/plugins/' + encodeURIComponent(name) + '/toggle', { method: 'POST', body: { enabled: !enabled } });
+          toast(!enabled ? '已启用 ' + name : '已禁用 ' + name, 'ok');
+          route();
+        } catch (err) {
+          toast(err.message, 'err');
+          el.disabled = false;
+        }
+        break;
+      }
+      case 'plugin-config':
+        openPluginConfig(name);
+        break;
+      case 'install-plugin': {
+        const target = el.getAttribute('data-name');
+        el.disabled = true;
+        try {
+          await api('/api/plugins/' + encodeURIComponent(target) + '/install', { method: 'POST' });
+          toast('已安装，可以在配置里填参数了', 'ok');
+          route();
+        } catch (err) { toast(err.message, 'err'); el.disabled = false; }
+        break;
+      }
+      case 'uninstall-plugin': {
+        const target = el.getAttribute('data-name');
+        if (!confirm('卸载 ' + target + '？卸载后不再响应，配置会保留。')) return;
+        try {
+          await api('/api/plugins/' + encodeURIComponent(target) + '/uninstall', { method: 'POST' });
+          toast('已卸载', 'ok');
+          route();
+        } catch (err) { toast(err.message, 'err'); }
+        break;
+      }
+      case 'toggle-field': {
+        const key = el.getAttribute('data-field');
+        const on = el.classList.toggle('on');
+        const hidden = document.querySelector('input[name="' + key + '"]');
+        if (hidden) hidden.value = on ? 'true' : 'false';
+        break;
+      }
+      case 'save-config':
+        savePluginConfig(name);
+        break;
+      case 'reset-config': {
+        if (!confirm('恢复默认配置？')) return;
+        try {
+          await api('/api/plugins/' + encodeURIComponent(name) + '/reset', { method: 'POST' });
+          closeModal();
+          toast('已恢复默认配置', 'ok');
+          route();
+        } catch (err) { toast(err.message, 'err'); }
+        break;
+      }
+      case 'scene':
+        state.tab = el.getAttribute('data-scene');
+        document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.getAttribute('data-scene') === state.tab));
+        break;
+      case 'fill': {
+        const input = $('#chat-input');
+        if (input) { input.value = el.getAttribute('data-text'); input.focus(); }
+        break;
+      }
+      case 'send':
+        sendPlayground();
+        break;
+      case 'clear-logs': {
+        if (!confirm('清空全部日志？')) return;
+        try { await api('/api/logs', { method: 'DELETE' }); toast('日志已清空', 'ok'); route(); } catch (err) { toast(err.message, 'err'); }
+        break;
+      }
+      case 'toggle-setting': {
+        const key = el.getAttribute('data-key');
+        const on = el.classList.toggle('on');
+        const hidden = document.getElementById('set_' + key);
+        if (hidden) hidden.value = on ? 'true' : 'false';
+        break;
+      }
+      case 'save-settings':
+        saveSettings();
+        break;
+      case 'save-cred':
+        saveCred();
+        break;
+      case 'clear-cred': {
+        if (!confirm('清除网页里保存的 QQ 凭证？清除后机器人将无法连接 QQ。')) return;
+        try {
+          await api('/api/qq/credentials', { method: 'DELETE' });
+          toast('已清除', 'ok');
+          loadQqCred();
+          refreshSideStatus();
+        } catch (err) { toast(err.message, 'err'); }
+        break;
+      }
+      case 'dyn-new':
+        openDynEditor(blankDef(), true);
+        break;
+      case 'dyn-upload':
+        $('#dyn-file').click();
+        break;
+      case 'dyn-tpls': {
+        openModal('从模板开始',
+          '<div class="dyn-grid" style="grid-template-columns:1fr 1fr">' +
+            DYN_TEMPLATES.map((t) =>
+              '<div class="plugin" style="box-shadow:none">' +
+                '<div class="ph"><div style="flex:1"><div class="pname">' + esc(t.name) + '</div>' +
+                '<p class="pdesc" style="min-height:34px">' + esc(t.desc) + '</p></div></div>' +
+                '<div class="pf"><span class="pmeta">保存后立即生效</span>' +
+                '<button class="btn btn-primary" data-action="dyn-template" data-tpl="' + t.key + '">使用</button></div>' +
+              '</div>').join('') +
+          '</div>' +
+          '<p class="hint" style="margin-top:12px">模板只是起点，创建后可以随时改触发词和回复内容。</p>',
+          '<button class="btn" data-action="modal-close">关闭</button>');
+        break;
+      }
+      case 'dyn-template': {
+        const key = el.getAttribute('data-tpl');
+        const tpl = DYN_TEMPLATES.find((t) => t.key === key) || DYN_TEMPLATES[0];
+        const def = JSON.parse(JSON.stringify(tpl.def));
+        openDynEditor(def, !(state.dynamic || []).some((x) => x.id === def.id));
+        break;
+      }
+      case 'dyn-edit': {
+        const id = el.getAttribute('data-id');
+        const d = (state.dynamic || []).find((x) => x.id === id);
+        if (d) openDynEditor(JSON.parse(JSON.stringify(d)), false);
+        break;
+      }
+      case 'dyn-del': {
+        const id = el.getAttribute('data-id');
+        if (!confirm('删除规则 ' + id + '？')) return;
+        try {
+          await api('/api/dynamic/' + encodeURIComponent(id), { method: 'DELETE' });
+          toast('已删除', 'ok');
+          route();
+        } catch (err) { toast(err.message, 'err'); }
+        break;
+      }
+      case 'dyn-toggle': {
+        const id = el.getAttribute('data-id');
+        const on = el.getAttribute('data-enabled') === '1';
+        el.disabled = true;
+        try {
+          await api('/api/dynamic/' + encodeURIComponent(id) + '/toggle', { method: 'POST', body: { enabled: !on } });
+          toast(!on ? '已启用，下条消息生效' : '已禁用', 'ok');
+          route();
+        } catch (err) { toast(err.message, 'err'); el.disabled = false; }
+        break;
+      }
+      case 'dyn-save':
+        saveDyn();
+        break;
+      case 'dyn-test':
+        testDyn();
+        break;
+      case 'dyn-tab': {
+        const tab = el.getAttribute('data-tab');
+        const cur = state.dynMode || 'form';
+        if (tab === cur) break;
+
+        if (tab === 'json') {
+          const def = cur === 'js' ? collectDynJs() : collectDynForm();
+          $('#dyn_json').value = JSON.stringify(def, null, 2);
+          switchDynTab('json');
+          break;
+        }
+
+        if (cur === 'json') {
+          let parsed;
+          try {
+            parsed = JSON.parse($('#dyn_json').value);
+          } catch (err) {
+            toast('JSON 有语法错误：' + err.message, 'err');
+            break;
+          }
+          if (tab === 'js') {
+            $('#dyn_js').value = parsed.source || JS_STARTER;
+            if (parsed.id) $('#dyn_id').value = parsed.id;
+            if (parsed.name) $('#dyn_name').value = parsed.name;
+            $('#dyn_js_cooldown').value = (parsed.options && parsed.options.cooldown) || 0;
+            $('#dyn_js_admin').value = parsed.options && parsed.options.adminOnly ? 'true' : 'false';
+            switchDynTab('js');
+          } else {
+            openDynEditor(parsed, state.dynEditing === 'new');
+          }
+          break;
+        }
+
+        if (tab === 'js') {
+          if (!$('#dyn_js').value.trim()) $('#dyn_js').value = JS_STARTER;
+          $('#dyn_js_cooldown').value = $('#dyn_cooldown').value || 0;
+          $('#dyn_js_admin').value = $('#dyn_admin').value || 'false';
+        }
+        switchDynTab(tab);
+        break;
+      }
+      default:
+        break;
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  document.addEventListener('change', (e) => {
+    if (!e.target || e.target.id !== 'dyn-file') return;
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const def = JSON.parse(String(reader.result));
+        if (!def.id) def.id = file.name.replace(/\.json$/i, '').toLowerCase().replace(/[^a-z0-9-_]/g, '-').slice(0, 32);
+        openDynEditor(def, !(state.dynamic || []).some((x) => x.id === def.id));
+      } catch (err) {
+        toast('文件不是合法 JSON：' + err.message, 'err');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

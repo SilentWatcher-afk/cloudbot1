@@ -1,0 +1,53 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "cloudbot1"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# ---------------------------------------------------------------------------
+# 访问入口
+#   默认用 xxx.workers.dev。国内访问常被 DNS 污染，建议绑自己的域名：
+#   取消下面注释、改成你的域名（需托管在同一 Cloudflare 账号），再 deploy。
+# ---------------------------------------------------------------------------
+workers_dev = true
+
+# routes = [
+#   { pattern = "bot.example.com", custom_domain = true }
+# ]
+
+# ---------------------------------------------------------------------------
+# 静态资源：WebUI 以纯文本方式内联进 Worker（无需构建步骤）
+# ---------------------------------------------------------------------------
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+# QuickJS 沙箱：自定义插件里的 JS 代码靠它执行。
+# Workers 禁止运行时编译 wasm，只能这样静态导入。
+[[rules]]
+type = "CompiledWasm"
+globs = ["**/*.wasm"]
+fallthrough = true
+
+# ---------------------------------------------------------------------------
+# 数据库
+#   1. npx wrangler d1 create cloudbot
+#   2. 把输出的 database_id 填到下面
+#   3. npx wrangler d1 execute cloudbot --remote --file=./schema.sql
+# 不绑也能跑（内存存储），但重启后数据丢失。
+# ---------------------------------------------------------------------------
+[[d1_databases]]
+binding = "DB"
+database_name = "Cloudbot"
+database_id = "1a89379e-e079-4e64-b105-19df602465ec"
+
+[vars]
+BOT_NAME = "CloudBot"
+# 事件处理失败时是否在群里回复提示（"true" / "false"）
+REPLY_ON_ERROR = "true"
+
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = true

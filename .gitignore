@@ -1,0 +1,19 @@
+# 依赖与构建产物
+node_modules/
+.wrangler/
+dist/
+
+# 本地密钥（.dev.vars.example 是模板，真正的 .dev.vars 不入库）
+.dev.vars
+*.log
+
+# 本地/个人配置：真实 D1 ID、自定义域名等，不入库
+wrangler.local.toml
+
+# 个人笔记与归档（MC 白名单等按需保留在本机）
+.workbuddy/
+_archive/
+
+# 系统文件
+.DS_Store
+Thumbs.db

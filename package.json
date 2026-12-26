@@ -1,0 +1,27 @@
+{
+  "name": "cloudbot1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "基于 Cloudflare Workers + QQ 机器人开放平台的免费插件化 QQ Bot",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "dev:worker": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create cloudbot",
+    "db:init": "wrangler d1 execute cloudbot --remote --file=./schema.sql",
+    "test": "node scripts/smoke-test.mjs",
+    "tail": "wrangler tail"
+  },
+  "dependencies": {
+    "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
+    "@noble/ed25519": "^2.3.0",
+    "quickjs-emscripten-core": "^0.32.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
